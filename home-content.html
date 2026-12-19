@@ -2604,48 +2604,29 @@ body,main{background:#090d11}
     }
 
 
-/* WAVSTRIKE — five-world gateway constellation */
-.hero{position:relative}
+/* Four additional gateways inherit the exact original ELSEWHERE portal construction and effects. */
 .world-gateways{position:absolute;z-index:3;inset:0;pointer-events:none}
-.world-gateway{position:absolute;display:flex;flex-direction:column;align-items:center;gap:11px;width:clamp(112px,13vw,176px);text-decoration:none;color:rgba(244,246,242,.78);pointer-events:auto;opacity:.76;transform:translate(-50%,-50%);transition:opacity .65s ease,filter .65s ease}
-.world-gateway.gateway-archive{left:20%;top:55%}
-.world-gateway.gateway-forge{left:80%;top:55%}
-.world-gateway.gateway-atlas{left:34%;top:76%}
-.world-gateway.gateway-infinite{left:66%;top:76%}
-.world-door{position:relative;display:block;width:clamp(29px,3.1vw,43px);height:clamp(43px,4.8vw,65px);border:1px solid rgba(220,231,234,.45);border-radius:48% 48% 2px 2px;transform:perspective(130px) rotateY(-9deg);background:radial-gradient(ellipse at 50% 48%,rgba(205,229,241,.12),rgba(12,22,29,.12) 65%);box-shadow:0 0 18px rgba(190,220,235,.08),inset 0 0 18px rgba(205,229,241,.07);transition:all .75s cubic-bezier(.2,.7,.2,1)}
-.world-door:before{content:"";position:absolute;inset:-12px -17px;border:1px solid rgba(215,230,235,.12);border-radius:50%;transform:rotate(-20deg) scaleY(.8);transition:all .75s ease}
-.world-door:after{content:"";position:absolute;inset:5px 5px 0;border-radius:45% 45% 0 0;background:radial-gradient(ellipse at 50% 45%,rgba(231,244,250,.2),transparent 72%);opacity:.55;transition:opacity .7s ease}
-.world-door i{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#f2f7f7;transform:translate(-50%,-50%);box-shadow:0 0 10px 3px rgba(205,232,245,.55)}
-.world-name{font:300 7px/1.4 "Inter",sans-serif;letter-spacing:.29em;padding-left:.29em;white-space:nowrap;color:rgba(245,246,240,.74);transition:all .6s ease}
-.world-caption{font:300 5px/1.4 "Inter",sans-serif;letter-spacing:.2em;padding-left:.2em;white-space:nowrap;color:rgba(220,227,225,.38);transition:color .6s ease}
-.world-gateway:hover,.world-gateway:focus-visible{opacity:1;filter:brightness(1.25);outline:none}
-.world-gateway:hover .world-door,.world-gateway:focus-visible .world-door{border-color:rgba(242,250,255,.9);box-shadow:0 0 28px rgba(180,222,245,.22),inset 0 0 22px rgba(205,235,250,.17);transform:perspective(130px) rotateY(0) scale(1.1)}
-.world-gateway:hover .world-door:before,.world-gateway:focus-visible .world-door:before{inset:-17px -22px;border-color:rgba(225,242,250,.35)}
-.world-gateway:hover .world-door:after,.world-gateway:focus-visible .world-door:after{opacity:1}
-.world-gateway:hover .world-name,.world-gateway:focus-visible .world-name{color:#fff;letter-spacing:.34em}
-.world-gateway:hover .world-caption,.world-gateway:focus-visible .world-caption{color:rgba(226,239,245,.72)}
-.gateway-forge .world-door{border-color:rgba(218,194,166,.48);box-shadow:0 0 18px rgba(218,177,133,.07),inset 0 0 18px rgba(218,177,133,.06)}
-.gateway-atlas .world-door{border-color:rgba(166,205,193,.48);box-shadow:0 0 18px rgba(166,205,193,.07),inset 0 0 18px rgba(166,205,193,.06)}
-.gateway-infinite .world-door{border-color:rgba(183,183,229,.5);box-shadow:0 0 18px rgba(183,183,229,.08),inset 0 0 18px rgba(183,183,229,.07)}
+.world-gateways .world-gateway{
+  position:absolute;pointer-events:auto;text-decoration:none;
+  margin:0!important;transform:translate(-50%,-50%)!important;
+}
+.world-gateways .gateway-archive{left:19%;top:52%}
+.world-gateways .gateway-forge{left:81%;top:52%}
+.world-gateways .gateway-atlas{left:31%;top:79%}
+.world-gateways .gateway-infinite{left:69%;top:79%}
+.world-gateways .world-gateway .enter-gateway,
+.world-gateways .world-gateway .enter-path,
+.world-gateways .world-gateway .enter-label{pointer-events:none}
+.world-gateways .world-gateway .enter-label{font-size:6px}
 @media(max-width:760px){
- .world-gateway{width:104px;gap:7px}
- .world-gateway.gateway-archive{left:18%;top:39%}
- .world-gateway.gateway-forge{left:82%;top:39%}
- .world-gateway.gateway-atlas{left:23%;top:76%}
- .world-gateway.gateway-infinite{left:77%;top:76%}
- .world-door{width:27px;height:39px}
- .world-name{font-size:6px;letter-spacing:.2em}
- .world-caption{font-size:4px;letter-spacing:.12em}
+ .world-gateways .gateway-archive{left:17%;top:39%}
+ .world-gateways .gateway-forge{left:83%;top:39%}
+ .world-gateways .gateway-atlas{left:22%;top:78%}
+ .world-gateways .gateway-infinite{left:78%;top:78%}
 }
 @media(max-width:420px){
- .world-gateway.gateway-archive{left:17%;top:42%}
- .world-gateway.gateway-forge{left:83%;top:42%}
- .world-gateway.gateway-atlas{left:20%;top:78%}
- .world-gateway.gateway-infinite{left:80%;top:78%}
- .world-caption{display:none}
+ .world-gateways .world-gateway{transform:translate(-50%,-50%) scale(.82)!important}
 }
-@media(prefers-reduced-motion:reduce){.world-gateway,.world-door,.world-door:before,.world-door:after{transition:none}}
-
 </style>
 
 </head>
@@ -2676,17 +2657,17 @@ body,main{background:#090d11}
         <span class="enter-path" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
       </button>
       <nav class="world-gateways" aria-label="Explore the WAVSTRIKE worlds">
-        <a class="world-gateway gateway-archive" href="worlds/archive.html" aria-label="Enter The Archive">
-          <span class="world-door" aria-hidden="true"><i></i></span><span class="world-name">THE ARCHIVE</span><span class="world-caption">KNOWLEDGE &amp; DISCOVERY</span>
+        <a class="enter enter-portal world-gateway gateway-archive" href="worlds/archive.html" aria-label="Enter The Archive">
+          <span class="enter-gateway" aria-hidden="true"><i></i><b></b></span><span class="enter-path" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="enter-label">THE ARCHIVE</span>
         </a>
-        <a class="world-gateway gateway-forge" href="worlds/forge.html" aria-label="Enter The Forge">
-          <span class="world-door" aria-hidden="true"><i></i></span><span class="world-name">THE FORGE</span><span class="world-caption">AI &amp; CREATION</span>
+        <a class="enter enter-portal world-gateway gateway-forge" href="worlds/forge.html" aria-label="Enter The Forge">
+          <span class="enter-gateway" aria-hidden="true"><i></i><b></b></span><span class="enter-path" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="enter-label">THE FORGE</span>
         </a>
-        <a class="world-gateway gateway-atlas" href="worlds/atlas.html" aria-label="Enter The Atlas">
-          <span class="world-door" aria-hidden="true"><i></i></span><span class="world-name">THE ATLAS</span><span class="world-caption">TRAVEL &amp; CULTURE</span>
+        <a class="enter enter-portal world-gateway gateway-atlas" href="worlds/atlas.html" aria-label="Enter The Atlas">
+          <span class="enter-gateway" aria-hidden="true"><i></i><b></b></span><span class="enter-path" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="enter-label">THE ATLAS</span>
         </a>
-        <a class="world-gateway gateway-infinite" href="worlds/infinite.html" aria-label="Enter The Infinite">
-          <span class="world-door" aria-hidden="true"><i></i></span><span class="world-name">THE INFINITE</span><span class="world-caption">FUTURE &amp; UNKNOWN</span>
+        <a class="enter enter-portal world-gateway gateway-infinite" href="worlds/infinite.html" aria-label="Enter The Infinite">
+          <span class="enter-gateway" aria-hidden="true"><i></i><b></b></span><span class="enter-path" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="enter-label">THE INFINITE</span>
         </a>
       </nav>
     </div>
