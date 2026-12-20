@@ -73,7 +73,7 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<6;i++){v+=a*noise(p);p=m*p;a*=.5;}return v;}
 float heightAt(vec2 p){float broad=fbm(p*.032);float detail=fbm(p*.105);float ridged=1.-abs(2.*fbm(p*.052)-1.);return (broad-.48)*17.+(detail-.5)*3.8+pow(ridged,2.)*3.0;}
-void main(){vec3 p=position;float d=clamp((-p.y+100.)/100.,0.,1.);p.z-=uTime*.65*d;p.z=mod(p.z+120.,240.)-120.;p.y=heightAt(p.xy);vec4 mv=modelViewMatrix*vec4(p.x,p.y,p.z,1.);vPos=p;vView=-mv.xyz;gl_Position=projectionMatrix*mv;}
+void main(){vec3 p=position;float depth=p.y;p.y=mod(depth+uTime*.65,240.)-120.;p.z=heightAt(vec2(p.x,p.y));vec4 mv=modelViewMatrix*vec4(p,1.);vPos=p;vView=-mv.xyz;gl_Position=projectionMatrix*mv;}
 `;
 const terrainFragment=`
 varying vec3 vPos;
@@ -83,7 +83,7 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){v+=a*noise(p);p=m*p;a*=.5;}return v;}
 void main(){
- vec2 p=vPos.xz;
+ vec2 p=vPos.xy;
  float n=fbm(p*.055);
  float fine=fbm(p*.42);
  float warp=fbm(p*.018+vec2(3.1,-uTime*.012));
