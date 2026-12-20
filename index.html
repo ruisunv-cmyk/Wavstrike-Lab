@@ -190,7 +190,7 @@ function releasePetalWave(amount=3){
  const available=petalMeshes.filter(p=>!p.detached).sort((a,b)=>a.layer-b.layer);
  for(let i=0;i<Math.min(amount,available.length);i++)releasePetal(available[(i*3+Math.floor(Math.random()*3))%available.length],1.5);
 }
-function setRay(e){ndc.x=(e.clientX/innerWidth)*2-1;ndc.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(ndc,camera);return raycaster.intersectObjects(petalHitMeshes,false).length>0}
+function setRay(e){ndc.x=(e.clientX/innerWidth)*2-1;ndc.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(ndc,camera);return raycaster.intersectObjects(petalMeshes.filter(p=>!p.detached).map(p=>p.mesh),false).length>0}
 addEventListener('pointermove',e=>{pointer.tx=(e.clientX/innerWidth-.5)*2;pointer.ty=(e.clientY/innerHeight-.5)*2;if(down){dragX+=(e.clientX-lastX)*.003;dragY+=(e.clientY-lastY)*.002}lastX=e.clientX;lastY=e.clientY},{passive:true});
 addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;if(setRay(e)){bloomPulse=1;releasePetalWave(4);}});
 addEventListener('pointerup',()=>down=false);
