@@ -67,10 +67,10 @@ scene.add(new THREE.HemisphereLight(0xe4d9d1,0x241a1b,1.15));
 const key=new THREE.DirectionalLight(0xffd6ad,3.1);key.position.set(-12,25,9);scene.add(key);
 const rim=new THREE.PointLight(0x9f9bc4,95,95,2);rim.position.set(8,13,-15);scene.add(rim);
 const warm=new THREE.PointLight(0xffb879,75,65,2);warm.position.set(-13,8,-2);scene.add(warm);
-const crystalBacklight=new THREE.PointLight(0xffd8a5,145,48,2);crystalBacklight.position.set(0,12,-17);scene.add(crystalBacklight);
-const lowerAmber=new THREE.PointLight(0xffa85e,68,28,2);lowerAmber.position.set(1,2,-8);scene.add(lowerAmber);
+const crystalBacklight=new THREE.PointLight(0xffd8a5,66,48,2);crystalBacklight.position.set(0,12,-17);scene.add(crystalBacklight);
+const lowerAmber=new THREE.PointLight(0xffa85e,38,28,2);lowerAmber.position.set(1,2,-8);scene.add(lowerAmber);
 const coolRim=new THREE.PointLight(0xc2d7ff,52,38,2);coolRim.position.set(10,9,-9);scene.add(coolRim);
-const petalSpot=new THREE.SpotLight(0xffd4a0,210,48,Math.PI/5,.72,1.2);petalSpot.position.set(-8,18,4);petalSpot.target.position.set(0,6,-11);scene.add(petalSpot,petalSpot.target);
+const petalSpot=new THREE.SpotLight(0xffd4a0,105,48,Math.PI/5,.72,1.2);petalSpot.position.set(-8,18,4);petalSpot.target.position.set(0,6,-11);scene.add(petalSpot,petalSpot.target);
 
 const terrainV=`
 varying vec3 vP; varying vec3 vWorld; uniform float uTime;
@@ -133,7 +133,7 @@ function petalGeometry(length,width,lift,cupping){
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  g.setIndex(idx);g.computeVertexNormals();return g;
 }
-const bloom=new THREE.Group();bloom.position.set(0,6.7,-11.5);bloom.scale.setScalar(1.4);scene.add(bloom);
+const bloom=new THREE.Group();bloom.position.set(0,6.15,-12.5);bloom.scale.setScalar(.58);scene.add(bloom);
 function solidifyPetalGeometry(source,thickness=.075){
  const p=source.attributes.position,uv=source.attributes.uv,col=source.attributes.color;
  const n=p.count,positions=new Float32Array(n*2*3),uvs=new Float32Array(n*2*2),colors=new Float32Array(n*2*3);
@@ -159,8 +159,8 @@ function solidifyPetalGeometry(source,thickness=.075){
  g.setAttribute('color',new THREE.BufferAttribute(colors,3));
  g.setIndex(indices);g.computeVertexNormals();return g;
 }
-const petalMat=new THREE.MeshPhysicalMaterial({color:0xffe2bd,roughness:.2,metalness:.12,transmission:.42,thickness:1.15,ior:1.42,clearcoat:1,clearcoatRoughness:.08,iridescence:.34,iridescenceIOR:1.32,iridescenceThicknessRange:[180,520],sheen:1,sheenColor:0xffc98d,sheenRoughness:.32,side:THREE.DoubleSide,vertexColors:true,defines:{USE_UV:''}});
-const innerMat=new THREE.MeshPhysicalMaterial({color:0xffd9a8,roughness:.16,metalness:.15,transmission:.34,thickness:.95,ior:1.46,clearcoat:1,clearcoatRoughness:.06,iridescence:.48,iridescenceThicknessRange:[220,610],sheen:1,sheenColor:0xffd5a1,side:THREE.DoubleSide,vertexColors:true,defines:{USE_UV:''}});
+const petalMat=new THREE.MeshPhysicalMaterial({color:0xf4e9dc,roughness:.27,metalness:.08,transmission:.28,thickness:.8,ior:1.42,clearcoat:1,clearcoatRoughness:.12,iridescence:.22,iridescenceIOR:1.32,iridescenceThicknessRange:[180,440],sheen:.8,sheenColor:0xeac9a4,sheenRoughness:.38,side:THREE.DoubleSide,vertexColors:true,defines:{USE_UV:''}});
+const innerMat=new THREE.MeshPhysicalMaterial({color:0xf5ddc2,roughness:.23,metalness:.1,transmission:.3,thickness:.75,ior:1.46,clearcoat:1,clearcoatRoughness:.1,iridescence:.3,iridescenceThicknessRange:[220,510],sheen:1,sheenColor:0xe8b985,side:THREE.DoubleSide,vertexColors:true,defines:{USE_UV:''}});
 function addPetalSurfaceDetail(mat){
  mat.onBeforeCompile=shader=>{
   shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vPetalUv;');
@@ -186,9 +186,9 @@ function addPetalSurfaceDetail(mat){
  mat.customProgramCacheKey=()=> 'desert-bloom-petal-v2';
 }
 addPetalSurfaceDetail(petalMat);addPetalSurfaceDetail(innerMat);
-const outerGeo=solidifyPetalGeometry(petalGeometry(15.1,1.48,4.25,2.15),.09);
-const midGeo=solidifyPetalGeometry(petalGeometry(11.4,1.24,3.7,1.8),.075);
-const innerGeo=solidifyPetalGeometry(petalGeometry(8.1,.98,3.05,1.45),.065);
+const outerGeo=solidifyPetalGeometry(petalGeometry(7.4,.76,2.15,1.12),.055);
+const midGeo=solidifyPetalGeometry(petalGeometry(5.8,.64,1.85,.92),.05);
+const innerGeo=solidifyPetalGeometry(petalGeometry(4.35,.52,1.48,.74),.045);
 const petalMeshes=[],fallenPetals=[];
 function addPetal(geo,mat,index,count,layer,scale,baseX){
  const localGeo=geo.clone();const m=new THREE.Mesh(localGeo,mat);const angle=index*Math.PI*2/count+layer*.19;
@@ -199,14 +199,14 @@ function addPetal(geo,mat,index,count,layer,scale,baseX){
 for(let i=0;i<13;i++)addPetal(outerGeo,petalMat,i,13,0,1,-.22);
 for(let i=0;i<11;i++)addPetal(midGeo,innerMat,i,11,1,.78,-.3);
 for(let i=0;i<9;i++)addPetal(innerGeo,petalMat,i,9,2,.62,-.38);
-const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,4),new THREE.MeshPhysicalMaterial({color:0xf1c995,emissive:0x9a4e2b,emissiveIntensity:1.2,roughness:.22,metalness:.2,transmission:.12}));
-core.position.y=1.45;bloom.add(core);
-const coreLight=new THREE.PointLight(0xffbd7a,38,24,2);coreLight.position.set(0,2,0);bloom.add(coreLight);
+const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,4),new THREE.MeshPhysicalMaterial({color:0xe6c8a4,emissive:0x75452d,emissiveIntensity:.38,roughness:.3,metalness:.12,transmission:.08}));
+core.position.y=.72;bloom.add(core);
+const coreLight=new THREE.PointLight(0xffbd7a,13,16,2);coreLight.position.set(0,1.15,0);bloom.add(coreLight);
 
 // Long, sculptural stem and leaves, emerging naturally from the dune.
-const stemCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.2,0),new THREE.Vector3(-.35,-2.4,.2),new THREE.Vector3(.22,-5.2,.1),new THREE.Vector3(.8,-8.4,-.3)]);
-const stem=new THREE.Mesh(new THREE.TubeGeometry(stemCurve,48,.22,12,false),new THREE.MeshStandardMaterial({color:0x4a5140,roughness:.72}));bloom.add(stem);
-function leaf(angle,scale){const g=petalGeometry(5.2,1.25,.5,.35);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x62604b,roughness:.6,side:THREE.DoubleSide}));m.position.set(0,-3.5,0);m.rotation.y=angle;m.rotation.x=-.15;m.scale.setScalar(scale);bloom.add(m)}
+const stemCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.1,0),new THREE.Vector3(-.22,-1.8,.12),new THREE.Vector3(.12,-3.5,.08),new THREE.Vector3(.48,-5.7,-.2)]);
+const stem=new THREE.Mesh(new THREE.TubeGeometry(stemCurve,48,.105,10,false),new THREE.MeshStandardMaterial({color:0x4a5140,roughness:.72}));bloom.add(stem);
+function leaf(angle,scale){const g=petalGeometry(5.2,1.25,.5,.35);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x62604b,roughness:.6,side:THREE.DoubleSide}));m.position.set(0,-2.45,0);m.rotation.y=angle;m.rotation.x=-.15;m.scale.setScalar(scale);bloom.add(m)}
 leaf(1.8,.8);leaf(4.8,.72);
 
 // Low, wind-carved dunes in the middle distance.
@@ -220,7 +220,7 @@ const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,unifor
 scene.add(new THREE.Points(dustGeo,dustMat));
 
 // Soft atmospheric light behind the bloom, with restrained volumetric shafts.
-const auraLight=new THREE.PointLight(0xb56c65,24,42,2);auraLight.position.set(0,7,-14);scene.add(auraLight);
+const auraLight=new THREE.PointLight(0xb56c65,15,42,2);auraLight.position.set(0,7,-14);scene.add(auraLight);
 const shaftMaterial=new THREE.ShaderMaterial({
  transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
  uniforms:{uTime:{value:0},uOpacity:{value:.22}},
@@ -242,10 +242,10 @@ for(let i=0;i<5;i++){
 }
 
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.68,.72,.2));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.62,.32));
 const pointer={x:0,y:0,tx:0,ty:0};let down=false,lastX=0,lastY=0,dragX=0,dragY=0;
 const raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2(),petalHitMeshes=petalMeshes.map(p=>p.mesh);
-let flowerHover=0,bloomPulse=0,lastPetalDrop=performance.now()+5200;
+let flowerHover=0,bloomPulse=0,lastPetalDrop=performance.now()+11000;
 function releasePetal(p,impulse=1){
  if(!p||p.detached)return;
  p.detached=true;
@@ -276,7 +276,7 @@ function releasePetalWave(amount=3){
 }
 function setRay(e){ndc.x=(e.clientX/innerWidth)*2-1;ndc.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(ndc,camera);return raycaster.intersectObjects(petalMeshes.filter(p=>!p.detached).map(p=>p.mesh),false).length>0}
 addEventListener('pointermove',e=>{pointer.tx=(e.clientX/innerWidth-.5)*2;pointer.ty=(e.clientY/innerHeight-.5)*2;if(down){dragX+=(e.clientX-lastX)*.003;dragY+=(e.clientY-lastY)*.002}lastX=e.clientX;lastY=e.clientY},{passive:true});
-addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;if(setRay(e)){bloomPulse=1;releasePetalWave(4);}});
+addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;if(setRay(e)){bloomPulse=.55;releasePetalWave(1);}});
 addEventListener('pointerup',()=>down=false);
 addEventListener('pointercancel',()=>down=false);
 let t=0,last=performance.now();
@@ -286,7 +286,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
  const over=setRay({clientX:(pointer.x+1)*.5*innerWidth,clientY:(pointer.y+1)*.5*innerHeight});
  flowerHover+=( (over?1:0)-flowerHover)*.09;
  bloomPulse*=.955;
- if(now>lastPetalDrop){const intact=petalMeshes.filter(p=>!p.detached);if(intact.length>7)releasePetal(intact[Math.floor(Math.random()*Math.min(11,intact.length))]);lastPetalDrop=now+4200+Math.random()*4200;}
+ if(now>lastPetalDrop){const intact=petalMeshes.filter(p=>!p.detached);if(intact.length>22)releasePetal(intact[Math.floor(Math.random()*Math.min(11,intact.length))]);lastPetalDrop=now+9000+Math.random()*6000;}
  for(const f of fallenPetals){
   f.age+=dt;
   const dissolve=Math.max(0,Math.min(1,(f.age-1.25)/2.15));
@@ -320,11 +320,11 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
   p.mesh.rotation.z=p.baseZ+pointer.x*.035*influence+Math.sin(t*.55+p.phase)*.009;
   p.mesh.rotation.y=p.angle+Math.sin(t*.32+p.phase)*.012+pointer.x*.025*influence;
  }
- coreLight.intensity=38+flowerHover*22+bloomPulse*38;crystalBacklight.intensity=145+Math.sin(t*.42)*12+bloomPulse*34;lowerAmber.intensity=68+Math.sin(t*.7)*7;coolRim.intensity=52+Math.sin(t*.31)*8;petalSpot.intensity=210+flowerHover*28;
- core.material.emissiveIntensity=1.2+flowerHover*.65+bloomPulse*1.4;
+ coreLight.intensity=13+flowerHover*7+bloomPulse*12;crystalBacklight.intensity=66+Math.sin(t*.42)*5+bloomPulse*12;lowerAmber.intensity=38+Math.sin(t*.7)*4;coolRim.intensity=42+Math.sin(t*.31)*5;petalSpot.intensity=105+flowerHover*14;
+ core.material.emissiveIntensity=.38+flowerHover*.22+bloomPulse*.35;
  bloom.rotation.y=Math.sin(t*.12)*.055+dragX*.2;
  bloom.rotation.z=Math.sin(t*.18)*.018;
- bloom.scale.setScalar(1+Math.sin(t*.5)*.008);
+ bloom.scale.setScalar(.58*(1+Math.sin(t*.5)*.006));
  camera.position.x=pointer.x*2.2+Math.sin(t*.07)*.32+dragX*2.2;
  camera.position.y=17-pointer.y*1.45+Math.sin(t*.13)*.14-dragY*1.4;
  camera.position.z=20+Math.sin(t*.09)*.3;
