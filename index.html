@@ -50,8 +50,8 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x090b11);
 scene.fog=new THREE.FogExp2(0x17171c,.0085);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,400);
-camera.position.set(0,8.6,26.5);
-camera.lookAt(0,5.4,-10);
+camera.position.set(0,17,20);
+camera.lookAt(0,5.8,-11);
 
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
@@ -129,12 +129,12 @@ function petalGeometry(length,width,lift,cupping){
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  g.setIndex(idx);g.computeVertexNormals();return g;
 }
-const bloom=new THREE.Group();bloom.position.set(0,6.1,-11.5);bloom.scale.setScalar(1.24);scene.add(bloom);
+const bloom=new THREE.Group();bloom.position.set(0,6.7,-11.5);bloom.scale.setScalar(1.4);scene.add(bloom);
 const petalMat=new THREE.MeshPhysicalMaterial({color:0xf0d8bd,roughness:.19,metalness:.045,transmission:.38,thickness:.72,ior:1.38,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide,vertexColors:true});
 const innerMat=new THREE.MeshPhysicalMaterial({color:0xffe4c4,roughness:.16,metalness:.08,transmission:.3,thickness:.6,ior:1.4,clearcoat:1,side:THREE.DoubleSide,vertexColors:true});
-const outerGeo=petalGeometry(13.2,2.05,3.45,1.55);
-const midGeo=petalGeometry(10.1,1.72,3.15,1.35);
-const innerGeo=petalGeometry(7.1,1.32,2.65,1.05);
+const outerGeo=petalGeometry(14.2,1.62,3.9,1.85);
+const midGeo=petalGeometry(10.8,1.38,3.35,1.55);
+const innerGeo=petalGeometry(7.8,1.08,2.8,1.2);
 const petalMeshes=[],fallenPetals=[];
 function addPetal(geo,mat,index,count,layer,scale,baseX){
  const localGeo=geo.clone();const m=new THREE.Mesh(localGeo,mat);const angle=index*Math.PI*2/count+layer*.19;
@@ -142,9 +142,9 @@ function addPetal(geo,mat,index,count,layer,scale,baseX){
  m.scale.setScalar(scale);bloom.add(m);
  petalMeshes.push({mesh:m,baseX:m.rotation.x,baseZ:m.rotation.z,angle,layer,phase:index*1.73,basePositions:localGeo.attributes.position.array.slice(),bend:0,detached:false});
 }
-for(let i=0;i<11;i++)addPetal(outerGeo,petalMat,i,11,0,1,-.26);
-for(let i=0;i<9;i++)addPetal(midGeo,innerMat,i,9,1,.82,-.34);
-for(let i=0;i<7;i++)addPetal(innerGeo,petalMat,i,7,2,.66,-.42);
+for(let i=0;i<13;i++)addPetal(outerGeo,petalMat,i,13,0,1,-.22);
+for(let i=0;i<11;i++)addPetal(midGeo,innerMat,i,11,1,.78,-.3);
+for(let i=0;i<9;i++)addPetal(innerGeo,petalMat,i,9,2,.62,-.38);
 const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,4),new THREE.MeshPhysicalMaterial({color:0xf1c995,emissive:0x9a4e2b,emissiveIntensity:1.2,roughness:.22,metalness:.2,transmission:.12}));
 core.position.y=1.45;bloom.add(core);
 const coreLight=new THREE.PointLight(0xffbd7a,38,24,2);coreLight.position.set(0,2,0);bloom.add(coreLight);
@@ -183,8 +183,19 @@ function releasePetal(p,impulse=1){
  const falling=new THREE.Mesh(p.mesh.geometry.clone(),p.mesh.material.clone());
  falling.position.copy(pos);falling.quaternion.copy(quat);falling.scale.copy(scale);
  falling.material=falling.material.clone();falling.material.transparent=true;
- scene.add(falling);p.mesh.visible=false;
- fallenPetals.push({mesh:falling,velocity:new THREE.Vector3((Math.random()-.5)*1.5+pointer.x*.8,1.1+Math.random()*1.3,(Math.random()-.5)*1.4),spin:new THREE.Vector3((Math.random()-.5)*2.8,(Math.random()-.5)*2.8,(Math.random()-.5)*2.8),age:0,life:13+Math.random()*8,phase:Math.random()*6.28});
+ scene.add(falling);falling.updateMatrixWorld(true);p.mesh.visible=false;
+ const source=falling.geometry.attributes.position;
+ const count=260,positions=new Float32Array(count*3),velocities=[];
+ for(let i=0;i<count;i++){
+  const k=Math.floor(Math.random()*source.count);
+  const v=new THREE.Vector3().fromBufferAttribute(source,k).applyMatrix4(falling.matrixWorld);
+  positions[i*3]=v.x;positions[i*3+1]=v.y;positions[i*3+2]=v.z;
+  velocities.push(new THREE.Vector3((Math.random()-.5)*.9,(.12+Math.random()*.72),(Math.random()-.5)*.9));
+ }
+ const cloudGeo=new THREE.BufferGeometry();cloudGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
+ const cloudMat=new THREE.PointsMaterial({color:0xf4c77e,size:.105,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
+ const cloud=new THREE.Points(cloudGeo,cloudMat);cloud.visible=false;scene.add(cloud);
+ fallenPetals.push({mesh:falling,cloud,cloudGeo,cloudMat,cloudVelocities:velocities,velocity:new THREE.Vector3((Math.random()-.5)*1.15+pointer.x*.45,.65+Math.random()*.65,(Math.random()-.5)*1.1),spin:new THREE.Vector3((Math.random()-.5)*1.8,(Math.random()-.5)*1.8,(Math.random()-.5)*1.8),age:0,life:10.5+Math.random()*1.5,phase:Math.random()*6.28});
 }
 function releasePetalWave(amount=3){
  const available=petalMeshes.filter(p=>!p.detached).sort((a,b)=>a.layer-b.layer);
@@ -204,12 +215,29 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
  bloomPulse*=.955;
  if(now>lastPetalDrop){const intact=petalMeshes.filter(p=>!p.detached);if(intact.length>7)releasePetal(intact[Math.floor(Math.random()*Math.min(11,intact.length))]);lastPetalDrop=now+4200+Math.random()*4200;}
  for(const f of fallenPetals){
-  f.age+=dt;f.velocity.y-=1.05*dt;f.velocity.x+=Math.sin(t*.7+f.phase)*.13*dt;f.velocity.z+=Math.cos(t*.55+f.phase)*.11*dt;
+  f.age+=dt;
+  const dissolve=Math.max(0,Math.min(1,(f.age-1.25)/2.15));
+  f.velocity.y-=.72*dt;f.velocity.x+=Math.sin(t*.55+f.phase)*.11*dt;f.velocity.z+=Math.cos(t*.42+f.phase)*.09*dt;
   f.mesh.position.addScaledVector(f.velocity,dt);f.mesh.rotation.x+=f.spin.x*dt;f.mesh.rotation.y+=f.spin.y*dt;f.mesh.rotation.z+=f.spin.z*dt;
-  f.mesh.position.x+=Math.sin(t*.8+f.phase)*.28*dt;
-  const fade=Math.max(0,1-Math.max(0,f.age-f.life*.55)/(f.life*.45));f.mesh.material.opacity=fade;
+  f.mesh.position.x+=Math.sin(t*.65+f.phase)*.22*dt;
+  f.mesh.material.opacity=1-dissolve;
+  if(f.age>1.25){
+   f.cloud.visible=true;
+   const p=f.cloudGeo.attributes.position;
+   for(let j=0;j<f.cloudVelocities.length;j++){
+    const v=f.cloudVelocities[j],k=j*3;
+    p.array[k]+= (v.x+Math.sin(t*.8+j*.13+f.phase)*.18)*dt;
+    p.array[k+1]+= (v.y+Math.sin(t*.55+j*.19)*.14)*dt;
+    p.array[k+2]+= (v.z+Math.cos(t*.7+j*.11+f.phase)*.18)*dt;
+    v.x+=Math.sin(t*.35+j*.07)*.002;v.z+=Math.cos(t*.31+j*.09)*.002;
+   }
+   p.needsUpdate=true;
+   const appear=Math.min(1,(f.age-1.25)/1.4),vanish=Math.max(0,1-Math.max(0,f.age-6.2)/4.5);
+   f.cloudMat.opacity=appear*vanish*.92;
+   f.cloudMat.size=.075+Math.min(.055,dissolve*.055);
+  }
  }
- for(let i=fallenPetals.length-1;i>=0;i--){const f=fallenPetals[i];if(f.age>f.life||f.mesh.position.y<-.7){scene.remove(f.mesh);f.mesh.geometry.dispose();f.mesh.material.dispose();fallenPetals.splice(i,1);}}
+ for(let i=fallenPetals.length-1;i>=0;i--){const f=fallenPetals[i];if(f.age>f.life){scene.remove(f.mesh);scene.remove(f.cloud);f.mesh.geometry.dispose();f.mesh.material.dispose();f.cloudGeo.dispose();f.cloudMat.dispose();fallenPetals.splice(i,1);}}
  for(const p of petalMeshes){
   if(p.detached)continue;
   const facing=Math.cos(p.angle-Math.atan2(pointer.x,1.15));
@@ -224,10 +252,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/10
  bloom.rotation.y=Math.sin(t*.12)*.055+dragX*.2;
  bloom.rotation.z=Math.sin(t*.18)*.018;
  bloom.scale.setScalar(1+Math.sin(t*.5)*.008);
- camera.position.x=pointer.x*2.7+Math.sin(t*.07)*.45+dragX*3;
- camera.position.y=10.5-pointer.y*1.3+Math.sin(t*.13)*.16-dragY*2;
- camera.position.z=32+Math.sin(t*.09)*.45;
- camera.lookAt(pointer.x*1.6+dragX*1.2,4.5-pointer.y*.5,-10);
+ camera.position.x=pointer.x*2.2+Math.sin(t*.07)*.32+dragX*2.2;
+ camera.position.y=17-pointer.y*1.45+Math.sin(t*.13)*.14-dragY*1.4;
+ camera.position.z=20+Math.sin(t*.09)*.3;
+ camera.lookAt(pointer.x*1.15+dragX*.8,5.8-pointer.y*.35,-11.5);
  core.rotation.y=t*.16;core.rotation.x=Math.sin(t*.2)*.12;
  auraLight.intensity=24+Math.sin(t*.45)*3+bloomPulse*12;
  composer.render();
