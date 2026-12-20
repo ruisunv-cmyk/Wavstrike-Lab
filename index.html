@@ -120,9 +120,16 @@ const innerMat=new THREE.MeshPhysicalMaterial({color:0xe7c5a2,roughness:.2,metal
 const outerGeo=petalGeometry(10.5,2.55,2.25,.72);
 const midGeo=petalGeometry(8.1,2.15,2.8,.85);
 const innerGeo=petalGeometry(5.7,1.55,2.2,.72);
-for(let i=0;i<11;i++){const m=new THREE.Mesh(outerGeo,petalMat);m.rotation.y=i*Math.PI*2/11;m.rotation.x=-.16+(i%3)*.055;m.rotation.z=(i%2?-.035:.035);bloom.add(m)}
-for(let i=0;i<9;i++){const m=new THREE.Mesh(midGeo,innerMat);m.rotation.y=i*Math.PI*2/9+.19;m.rotation.x=-.28;m.scale.setScalar(.82);bloom.add(m)}
-for(let i=0;i<7;i++){const m=new THREE.Mesh(innerGeo,petalMat);m.rotation.y=i*Math.PI*2/7+.42;m.rotation.x=-.34;m.scale.setScalar(.66);bloom.add(m)}
+const petalMeshes=[];
+function addPetal(geo,mat,index,count,layer,scale,baseX){
+ const m=new THREE.Mesh(geo,mat);const angle=index*Math.PI*2/count+layer*.19;
+ m.rotation.y=angle;m.rotation.x=baseX+(index%3)*.018;m.rotation.z=(index%2?-.035:.035);
+ m.scale.setScalar(scale);bloom.add(m);
+ petalMeshes.push({mesh:m,baseX:m.rotation.x,baseZ:m.rotation.z,angle,layer,phase:index*1.73});
+}
+for(let i=0;i<11;i++)addPetal(outerGeo,petalMat,i,11,0,1,-.16);
+for(let i=0;i<9;i++)addPetal(midGeo,innerMat,i,9,1,.82,-.28);
+for(let i=0;i<7;i++)addPetal(innerGeo,petalMat,i,7,2,.66,-.34);
 const core=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,4),new THREE.MeshPhysicalMaterial({color:0xf1c995,emissive:0x9a4e2b,emissiveIntensity:1.2,roughness:.22,metalness:.2,transmission:.12}));
 core.position.y=1.45;bloom.add(core);
 const coreLight=new THREE.PointLight(0xffbd7a,38,24,2);coreLight.position.set(0,2,0);bloom.add(coreLight);
@@ -149,14 +156,30 @@ const aura=new THREE.Mesh(new THREE.SphereGeometry(10,48,48),new THREE.MeshBasic
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.68,.72,.2));
 const pointer={x:0,y:0,tx:0,ty:0};let down=false,lastX=0,lastY=0,dragX=0,dragY=0;
+const raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2(),petalHitMeshes=petalMeshes.map(p=>p.mesh);
+let flowerHover=0,bloomPulse=0;
+function setRay(e){ndc.x=(e.clientX/innerWidth)*2-1;ndc.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(ndc,camera);return raycaster.intersectObjects(petalHitMeshes,false).length>0}
 addEventListener('pointermove',e=>{pointer.tx=(e.clientX/innerWidth-.5)*2;pointer.ty=(e.clientY/innerHeight-.5)*2;if(down){dragX+=(e.clientX-lastX)*.003;dragY+=(e.clientY-lastY)*.002}lastX=e.clientX;lastY=e.clientY},{passive:true});
-addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY});
+addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;if(setRay(e))bloomPulse=1;});
 addEventListener('pointerup',()=>down=false);
 addEventListener('pointercancel',()=>down=false);
 let t=0,last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;t+=dt;
  groundMat.uniforms.uTime.value=t;dustMat.uniforms.uTime.value=t;
  pointer.x+=(pointer.tx-pointer.x)*.025;pointer.y+=(pointer.ty-pointer.y)*.025;
+ const over=setRay({clientX:(pointer.x+1)*.5*innerWidth,clientY:(pointer.y+1)*.5*innerHeight});
+ flowerHover+=( (over?1:0)-flowerHover)*.09;
+ bloomPulse*=.955;
+ for(const p of petalMeshes){
+  const facing=Math.cos(p.angle-Math.atan2(pointer.x,1.15));
+  const influence=flowerHover*(.55+Math.max(0,facing)*.65);
+  const wave=Math.sin(t*.8+p.phase)*.012;
+  p.mesh.rotation.x=p.baseX+influence*(.12+p.layer*.025)+bloomPulse*(.22+p.layer*.045)+wave;
+  p.mesh.rotation.z=p.baseZ+pointer.x*.035*influence+Math.sin(t*.55+p.phase)*.009;
+  p.mesh.rotation.y=p.angle+Math.sin(t*.32+p.phase)*.012+pointer.x*.025*influence;
+ }
+ coreLight.intensity=38+flowerHover*22+bloomPulse*38;
+ core.material.emissiveIntensity=1.2+flowerHover*.65+bloomPulse*1.4;
  bloom.rotation.y=Math.sin(t*.12)*.055+dragX*.2;
  bloom.rotation.z=Math.sin(t*.18)*.018;
  bloom.scale.setScalar(1+Math.sin(t*.5)*.008);
