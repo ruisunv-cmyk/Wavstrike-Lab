@@ -1,344 +1,122 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08090d">
-<meta name="description" content="WAVSTRIKE — Desert Bloom. An immersive visual world.">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101619">
+<meta name="description" content="WAVSTRIKE — worlds beyond the familiar.">
 <title>WAVSTRIKE</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090a0e}
-body{font-family:Inter,Arial,sans-serif}
-#world{position:fixed;inset:0}
-#world canvas{display:block;width:100%;height:100%}
-#veil{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(4,6,10,.28),transparent 32%,rgba(5,6,10,.24)),radial-gradient(ellipse at 50% 48%,transparent 35%,rgba(4,5,9,.24) 100%)}
-#brand{position:fixed;z-index:5;top:31px;left:4.35vw;color:rgba(248,246,239,.92);font-size:12px;font-weight:600;letter-spacing:.2em;text-decoration:none;text-shadow:0 1px 14px rgba(0,0,0,.25);user-select:none}
-#brand sup{font-size:7px;vertical-align:top;margin-left:3px}
-#sound{position:fixed;z-index:5;right:32px;bottom:28px;width:34px;height:34px;border:0;background:transparent;color:rgba(244,239,230,.76);display:grid;place-items:center;cursor:pointer;opacity:.7;transition:opacity .3s}
-#sound:hover{opacity:1}
-#sound svg{width:17px;height:17px}
-#sound .wave{opacity:0}
-#sound.playing .wave{opacity:1}
-#sound.playing .slash{opacity:0}
-#loader{position:fixed;z-index:10;inset:0;background:#090a0e;transition:opacity 1.4s ease;pointer-events:none}
-#loader.hide{opacity:0}
-@media(max-width:700px){#brand{top:23px;left:6vw;font-size:11px}#sound{right:18px;bottom:18px}}
-@media(prefers-reduced-motion:reduce){#loader{transition:none}}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101619}
+#experience{position:fixed;inset:0;width:100%;height:100%;display:block;border:0;background:#101619}
+#ambientAudio{display:none}
+.sound-control{
+ position:fixed;right:30px;bottom:27px;z-index:1000;width:34px;height:34px;padding:0;
+ border:0;background:transparent;color:rgba(246,249,249,.72);display:grid;place-items:center;
+ cursor:pointer;opacity:.76;transition:opacity .35s ease,color .35s ease;
+ -webkit-tap-highlight-color:transparent
+}
+.sound-control:hover,.sound-control:focus-visible{opacity:1;color:#fff;outline:none}
+.sound-control svg{width:17px;height:17px;display:block;overflow:visible}
+.sound-control .sound-wave{opacity:0;transition:opacity .25s ease}
+.sound-control.is-playing .sound-wave{opacity:.9}
+.sound-control.is-playing .sound-off{opacity:0}
+.sound-control .sound-off{opacity:.9;transition:opacity .25s ease}
+@media(max-width:760px){.sound-control{right:18px;bottom:18px;width:32px;height:32px}}
 </style>
 </head>
 <body>
-<div id="world"></div><div id="veil"></div><div id="loader"></div>
-<a id="brand" href="./" aria-label="WAVSTRIKE">WAVSTRIKE<sup>®</sup></a>
-<button id="sound" aria-label="Toggle sound" title="Sound" aria-pressed="false">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-<path d="M4 10v4h3l4 3V7l-4 3H4Z"/><path class="wave" d="M15 9.2a4 4 0 0 1 0 5.6M17.7 6.7a7.5 7.5 0 0 1 0 10.6"/><path class="slash" d="m16 9 5 6m0-6-5 6"/>
-</svg></button>
-<audio id="ambience" src="./Weightless%20Glass.mp3" preload="none" loop></audio>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js"}}</script>
-<script type="module">
-import * as THREE from 'three';
-import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/postprocessing/UnrealBloomPass.js';
+<iframe id="experience" title="WAVSTRIKE experience" allow="autoplay; fullscreen" allowfullscreen></iframe>
+<audio id="ambientAudio" src="./Weightless%20Glass.mp3?v=20261218" preload="auto" autoplay loop></audio>
+<button class="sound-control" id="soundControl" type="button" aria-label="Turn background music on" aria-pressed="false" title="Sound">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M4 10v4h3l4 3V7l-4 3H4Z"/>
+  <path class="sound-wave" d="M15 9.2a4 4 0 0 1 0 5.6M17.7 6.7a7.5 7.5 0 0 1 0 10.6"/>
+  <path class="sound-off" d="m16 9 5 6m0-6-5 6"/>
+ </svg>
+</button>
+<script>
+(() => {
+  const frame = document.getElementById('experience');
+  const audio = document.getElementById('ambientAudio');
+  const control = document.getElementById('soundControl');
+  const preferenceKey = 'wavstrike-sound-enabled';
+  const routes = {
+    '/':'./home-content.html?v=20261218-18',
+    '/elsewhere.html':'./scene-01-content.html?v=20261218-18',
+    '/quiet-city.html':'./scene-02-content.html?v=20261218-18',
+    '/pale-expanse.html':'./scene-03-content.html?v=20261218-18',
+    '/silent-orbit.html':'./scene-04-content.html?v=20261218-18',
+    '/way-back.html':'./scene-05-content.html?v=20261218-18'
+  };
+  const readPreference = () => {
+    try { return localStorage.getItem(preferenceKey) !== 'false'; }
+    catch (_) { return true; }
+  };
+  const savePreference = value => {
+    try { localStorage.setItem(preferenceKey, String(value)); } catch (_) {}
+  };
+  let soundEnabled = readPreference();
+  let activePath = Object.prototype.hasOwnProperty.call(routes, location.pathname) ? location.pathname : '/';
 
-const root=document.querySelector('#world'),loader=document.querySelector('#loader');
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x090b11);
-scene.fog=new THREE.FogExp2(0x17171c,.0085);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,400);
-camera.position.set(0,17,20);
-camera.lookAt(0,5.8,-11);
+  const paint = playing => {
+    control.classList.toggle('is-playing', playing);
+    control.setAttribute('aria-pressed', String(playing));
+    control.setAttribute('aria-label', playing ? 'Turn background music off' : 'Turn background music on');
+    control.title = playing ? 'Turn sound off' : 'Turn sound on';
+  };
+  const attemptPlay = async () => {
+    if (!soundEnabled || !audio.paused) return;
+    try { await audio.play(); } catch (_) { paint(false); }
+  };
+  const setRoute = (path, pushState) => {
+    if (!Object.prototype.hasOwnProperty.call(routes, path)) return;
+    if (path === activePath && frame.src) return;
+    activePath = path;
+    if (pushState && location.pathname !== path) history.pushState({wavstrike:true}, '', path);
+    frame.src = routes[path];
+  };
 
-let renderer;
-try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
-catch(e){root.style.background='radial-gradient(ellipse at 50% 50%,#54423b,#15151b 65%,#08090d)';loader.classList.add('hide');throw e}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
-renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.12;
-root.appendChild(renderer.domElement);
+  frame.src = routes[activePath];
+  frame.addEventListener('load', () => {
+    try {
+      frame.contentWindow.document.documentElement.style.background = '#101619';
+    } catch (_) {}
+  });
 
-scene.add(new THREE.HemisphereLight(0xe4d9d1,0x241a1b,1.15));
-const key=new THREE.DirectionalLight(0xffd6ad,3.1);key.position.set(-12,25,9);scene.add(key);
-const rim=new THREE.PointLight(0x9f9bc4,95,95,2);rim.position.set(8,13,-15);scene.add(rim);
-const warm=new THREE.PointLight(0xffb879,75,65,2);warm.position.set(-13,8,-2);scene.add(warm);
-const crystalBacklight=new THREE.PointLight(0xffd8a5,66,48,2);crystalBacklight.position.set(0,12,-17);scene.add(crystalBacklight);
-const lowerAmber=new THREE.PointLight(0xffa85e,38,28,2);lowerAmber.position.set(1,2,-8);scene.add(lowerAmber);
-const coolRim=new THREE.PointLight(0xc2d7ff,52,38,2);coolRim.position.set(10,9,-9);scene.add(coolRim);
-const petalSpot=new THREE.SpotLight(0xffd4a0,105,48,Math.PI/5,.72,1.2);petalSpot.position.set(-8,18,4);petalSpot.target.position.set(0,6,-11);scene.add(petalSpot,petalSpot.target);
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin || event.source !== frame.contentWindow || !event.data) return;
+    if (event.data.type === 'wavstrike:navigate') {
+      setRoute(event.data.path, true);
+    } else if (event.data.type === 'wavstrike:gesture') {
+      attemptPlay();
+    }
+  });
 
-const terrainV=`
-varying vec3 vP; varying vec3 vWorld; uniform float uTime;
-float h(vec2 p){float a=sin(p.x*.026+sin(p.y*.018)*2.2)*2.5;float b=sin(p.y*.039+p.x*.014)*1.5;float n=sin(p.x*.085+sin(p.y*.06)*1.7)*.7+cos(p.y*.11-p.x*.027)*.5;return a+b+n;}
-void main(){vec3 p=position;float z=p.y;p.y=mod(z+uTime*.19+120.,240.)-120.;p.z=h(p.xy);vP=p;vec4 w=modelMatrix*vec4(p,1.);vWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}
-`;
-const terrainF=`
-varying vec3 vP; varying vec3 vWorld; uniform float uTime;
-float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=noise(p)*a;p*=2.03;a*=.5;}return v;}
-void main(){
- vec2 p=vP.xy;float n=fbm(p*.028);float fine=fbm(p*.19);
- float dune=sin(p.x*.022+sin(p.y*.017)*2.4+fbm(p*.014)*4.);
- float ridges=1.-smoothstep(.0,.16,abs(dune));
- float mineral=1.-smoothstep(.02,.09,abs(sin(p.x*.11+p.y*.067+fbm(p*.035)*3.)));
- mineral*=smoothstep(.46,.75,fbm(p*.045+vec2(7.,2.)));
- vec3 sand=mix(vec3(.018,.019,.026),vec3(.105,.079,.073),smoothstep(.2,.78,n));
- sand+=vec3(.035,.024,.03)*fine;
- sand+=vec3(.13,.055,.047)*ridges*.12;
- vec3 veins=vec3(.74,.43,.24)*mineral*.62;
- vec3 N=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
- vec3 L=normalize(vec3(-.4,.82,.35));
- float diffuse=max(dot(N,L),0.);
- float fres=pow(1.-max(dot(N,normalize(cameraPosition-vWorld)),0.),3.);
- vec3 c=sand*(.38+diffuse*.95)+veins+vec3(.19,.12,.19)*fres*.3;
- float dist=length(cameraPosition-vWorld);float fog=1.-exp(-dist*.009);
- c=mix(c,vec3(.11,.095,.12),clamp(fog,0.,.8));
- gl_FragColor=vec4(c,1.);
-}
-`;
-const groundGeo=new THREE.PlaneGeometry(230,230,300,300);
-const groundMat=new THREE.ShaderMaterial({vertexShader:terrainV,fragmentShader:terrainF,uniforms:{uTime:{value:0}},side:THREE.DoubleSide});
-const ground=new THREE.Mesh(groundGeo,groundMat);ground.rotation.x=-Math.PI/2;ground.position.set(0,-.5,-48);scene.add(ground);
+  window.addEventListener('popstate', () => {
+    const path = Object.prototype.hasOwnProperty.call(routes, location.pathname) ? location.pathname : '/';
+    setRoute(path, false);
+  });
 
-// A monumental, translucent desert bloom built from individually sculpted 3D petals.
-function petalGeometry(length,width,lift,cupping){
- const rows=72,cols=40,verts=[],uv=[],idx=[],colors=[];
- for(let i=0;i<=rows;i++){
-  const t=i/rows;
-  const taper=Math.pow(Math.sin(Math.PI*Math.pow(t,.82)),.68);
-  const shoulder=.72+.34*Math.sin(Math.PI*t*.72);
-  const w=width*taper*shoulder;
-  for(let j=0;j<=cols;j++){
-   const q=j/cols*2-1;
-   const edgeWave=Math.sin(t*17.+q*2.1)*.035*taper;
-   const x=q*(w+edgeWave);
-   const curl=Math.pow(t,2.4)*Math.pow(Math.abs(q),1.7)*.52;
-   const y=lift*Math.sin(Math.PI*t*.78)+cupping*(1-q*q)*Math.sin(Math.PI*t*.92)+curl+Math.sin(t*9.+q*1.7)*.075*taper;
-   const z=length*t-Math.pow(Math.abs(q),1.5)*.42*t+Math.sin(t*6.+q)*.12*taper;
-   verts.push(x,y,z);uv.push(j/cols,t);
-   const vein=Math.exp(-Math.abs(q)*8.)*(.10+.18*Math.sin(t*Math.PI));
-   colors.push(.88+vein,.78+vein*.7,.63+vein*.9);
-  }
- }
- for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1)}
- const g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
- g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
- g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- g.setIndex(idx);g.computeVertexNormals();return g;
-}
-const bloom=new THREE.Group();bloom.position.set(0,6.15,-12.5);bloom.scale.setScalar(.58);scene.add(bloom);
-function solidifyPetalGeometry(source,thickness=.075){
- const p=source.attributes.position,uv=source.attributes.uv,col=source.attributes.color;
- const n=p.count,positions=new Float32Array(n*2*3),uvs=new Float32Array(n*2*2),colors=new Float32Array(n*2*3);
- for(let i=0;i<n;i++){
-  positions.set([p.getX(i),p.getY(i),p.getZ(i)],i*3);
-  positions.set([p.getX(i),p.getY(i)-thickness,p.getZ(i)],(n+i)*3);
-  uvs.set([uv.getX(i),uv.getY(i)],i*2);uvs.set([uv.getX(i),uv.getY(i)],(n+i)*2);
-  colors.set([col.getX(i),col.getY(i),col.getZ(i)],i*3);
-  colors.set([col.getX(i)*.78,col.getY(i)*.78,col.getZ(i)*.82],(n+i)*3);
- }
- const indices=[],src=source.index;
- for(let i=0;i<src.count;i+=3){const a=src.getX(i),b=src.getX(i+1),d=src.getX(i+2);indices.push(a,b,d,n+d,n+b,n+a);}
- const rows=72,cols=40;
- const edge=[];
- for(let x=0;x<=cols;x++)edge.push(x);
- for(let y=1;y<=rows;y++)edge.push(y*(cols+1)+cols);
- for(let x=cols-1;x>=0;x--)edge.push(rows*(cols+1)+x);
- for(let y=rows-1;y>0;y--)edge.push(y*(cols+1));
- for(let i=0;i<edge.length;i++){const a=edge[i],b=edge[(i+1)%edge.length];indices.push(a,b,n+a,b,n+b,n+a);}
- const g=new THREE.BufferGeometry();
- g.setAttribute('position',new THREE.BufferAttribute(positions,3));
- g.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
- g.setAttribute('color',new THREE.BufferAttribute(colors,3));
- g.setIndex(indices);g.computeVertexNormals();return g;
-}
-const petalMat=new THREE.MeshPhysicalMaterial({color:0xf4e9dc,roughness:.27,metalness:.08,transmission:.28,thickness:.8,ior:1.42,clearcoat:1,clearcoatRoughness:.12,iridescence:.22,iridescenceIOR:1.32,iridescenceThicknessRange:[180,440],sheen:.8,sheenColor:0xeac9a4,sheenRoughness:.38,side:THREE.DoubleSide,vertexColors:true,defines:{USE_UV:''}});
-const innerMat=new THREE.MeshPhysicalMaterial({color:0xf5ddc2,roughness:.23,metalness:.1,transmission:.3,thickness:.75,ior:1.46,clearcoat:1,clearcoatRoughness:.1,iridescence:.3,iridescenceThicknessRange:[220,510],sheen:1,sheenColor:0xe8b985,side:THREE.DoubleSide,vertexColors:true,defines:{USE_UV:''}});
-function addPetalSurfaceDetail(mat){
- mat.onBeforeCompile=shader=>{
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\\nvarying vec2 vPetalUv;');
-  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\\nvPetalUv = uv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\\nvarying vec2 vPetalUv;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment', '#include <color_fragment');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    float q=(vPetalUv.x-.5)*2.0;
-    float t=vPetalUv.y;
-    float centralVein=exp(-abs(q)*72.0)*(.18+.22*sin(t*3.14159));
-    float branchWave=abs(sin(t*48.0+q*18.0));
-    float fineVeins=exp(-branchWave*34.0)*smoothstep(.08,.8,abs(q))*(1.0-smoothstep(.68,1.0,abs(q)))*.12;
-    float edgeLight=smoothstep(.76,1.0,abs(q))*.2;
-    float micro=sin(vPetalUv.x*390.0+sin(vPetalUv.y*180.0)*3.0)*sin(vPetalUv.y*260.0)*.012;
-    diffuseColor.rgb *= 1.0+centralVein+fineVeins+micro;
-    diffuseColor.rgb += vec3(1.0,.62,.28)*(edgeLight+centralVein*.32);
-  `);
-  shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-    float qGlow=exp(-abs((vPetalUv.x-.5)*2.0)*48.0);
-    totalEmissiveRadiance += vec3(1.0,.48,.17)*(qGlow*.055+smoothstep(.84,1.0,abs((vPetalUv.x-.5)*2.0))*.075);
-  `);
- };
- mat.customProgramCacheKey=()=> 'desert-bloom-petal-v2';
-}
-addPetalSurfaceDetail(petalMat);addPetalSurfaceDetail(innerMat);
-const outerGeo=solidifyPetalGeometry(petalGeometry(7.4,.76,2.15,1.12),.055);
-const midGeo=solidifyPetalGeometry(petalGeometry(5.8,.64,1.85,.92),.05);
-const innerGeo=solidifyPetalGeometry(petalGeometry(4.35,.52,1.48,.74),.045);
-const petalMeshes=[],fallenPetals=[];
-function addPetal(geo,mat,index,count,layer,scale,baseX){
- const localGeo=geo.clone();const m=new THREE.Mesh(localGeo,mat);const angle=index*Math.PI*2/count+layer*.19;
- m.rotation.y=angle;m.rotation.x=baseX+(index%3)*.018;m.rotation.z=(index%2?-.035:.035);
- m.scale.setScalar(scale);bloom.add(m);
- petalMeshes.push({mesh:m,baseX:m.rotation.x,baseZ:m.rotation.z,angle,layer,phase:index*1.73,basePositions:localGeo.attributes.position.array.slice(),bend:0,detached:false});
-}
-for(let i=0;i<13;i++)addPetal(outerGeo,petalMat,i,13,0,1,-.22);
-for(let i=0;i<11;i++)addPetal(midGeo,innerMat,i,11,1,.78,-.3);
-for(let i=0;i<9;i++)addPetal(innerGeo,petalMat,i,9,2,.62,-.38);
-const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.78,4),new THREE.MeshPhysicalMaterial({color:0xe6c8a4,emissive:0x75452d,emissiveIntensity:.38,roughness:.3,metalness:.12,transmission:.08}));
-core.position.y=.72;bloom.add(core);
-const coreLight=new THREE.PointLight(0xffbd7a,13,16,2);coreLight.position.set(0,1.15,0);bloom.add(coreLight);
-
-// Long, sculptural stem and leaves, emerging naturally from the dune.
-const stemCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(0,-.1,0),new THREE.Vector3(-.22,-1.8,.12),new THREE.Vector3(.12,-3.5,.08),new THREE.Vector3(.48,-5.7,-.2)]);
-const stem=new THREE.Mesh(new THREE.TubeGeometry(stemCurve,48,.105,10,false),new THREE.MeshStandardMaterial({color:0x4a5140,roughness:.72}));bloom.add(stem);
-function leaf(angle,scale){const g=petalGeometry(5.2,1.25,.5,.35);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x62604b,roughness:.6,side:THREE.DoubleSide}));m.position.set(0,-2.45,0);m.rotation.y=angle;m.rotation.x=-.15;m.scale.setScalar(scale);bloom.add(m)}
-leaf(1.8,.8);leaf(4.8,.72);
-
-// Low, wind-carved dunes in the middle distance.
-for(let i=0;i<5;i++){const dune=new THREE.Mesh(new THREE.SphereGeometry(1,80,36),new THREE.MeshStandardMaterial({color:[0x29232a,0x352a2c,0x211e26,0x40302d,0x29232a][i],roughness:.95}));dune.scale.set(26+i*8,2.1+i*.18,12+i*5);dune.position.set((i-2)*27,-1.8,-34-i*14);scene.add(dune)}
-
-// Fine drifting sand, plus a halo of pollen-like particles around the flower.
-const dustCount=14500,dustPos=new Float32Array(dustCount*3),dustSize=new Float32Array(dustCount);
-for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*170;dustPos[i*3+1]=Math.random()*24-1;dustPos[i*3+2]=-Math.random()*170+18;dustSize[i]=.35+Math.random()*1.3}
-const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));dustGeo.setAttribute('aSize',new THREE.BufferAttribute(dustSize,1));
-const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uTime:{value:0}},vertexShader:`attribute float aSize;uniform float uTime;varying float vA;void main(){vec3 p=position;p.x+=sin(uTime*.12+p.z*.04)*.8;p.y+=sin(uTime*.25+p.x*.08)*.32;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=aSize*(180./max(1.,-mv.z));vA=smoothstep(180.,4.,-mv.z);}`,fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=exp(-d*d*22.)*vA*.42;if(a<.012)discard;gl_FragColor=vec4(.91,.72,.57,a);}`});
-scene.add(new THREE.Points(dustGeo,dustMat));
-
-// Soft atmospheric light behind the bloom, with restrained volumetric shafts.
-const auraLight=new THREE.PointLight(0xb56c65,15,42,2);auraLight.position.set(0,7,-14);scene.add(auraLight);
-const shaftMaterial=new THREE.ShaderMaterial({
- transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
- uniforms:{uTime:{value:0},uOpacity:{value:.22}},
- vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 vUv;uniform float uTime;uniform float uOpacity;
- void main(){
-  float x=vUv.x-.5;
-  float beam=exp(-x*x*34.0)*(1.0-smoothstep(.35,.98,vUv.y));
-  float haze=exp(-x*x*5.0)*.18;
-  float flicker=.88+.12*sin(uTime*1.7+vUv.y*8.0);
-  float a=(beam*.24+haze)*smoothstep(0.0,.18,vUv.y)*uOpacity*flicker;
-  gl_FragColor=vec4(1.0,.63,.34,a);
- }`
-});
-const shafts=new THREE.Group();scene.add(shafts);
-for(let i=0;i<5;i++){
- const beam=new THREE.Mesh(new THREE.PlaneGeometry(8+i*2,24),shaftMaterial);
- beam.position.set((i-2)*2.4,9,-18.5-i*.08);beam.rotation.z=(i-2)*-.055;shafts.add(beam);
-}
-
-const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
-composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.42,.62,.32));
-const pointer={x:0,y:0,tx:0,ty:0};let down=false,lastX=0,lastY=0,dragX=0,dragY=0;
-const raycaster=new THREE.Raycaster(),ndc=new THREE.Vector2(),petalHitMeshes=petalMeshes.map(p=>p.mesh);
-let flowerHover=0,bloomPulse=0,lastPetalDrop=performance.now()+11000;
-function releasePetal(p,impulse=1){
- if(!p||p.detached)return;
- p.detached=true;
- bloom.updateMatrixWorld(true);p.mesh.updateMatrixWorld(true);
- const pos=p.mesh.getWorldPosition(new THREE.Vector3());
- const quat=p.mesh.getWorldQuaternion(new THREE.Quaternion());
- const scale=p.mesh.getWorldScale(new THREE.Vector3());
- const falling=new THREE.Mesh(p.mesh.geometry.clone(),p.mesh.material.clone());
- falling.position.copy(pos);falling.quaternion.copy(quat);falling.scale.copy(scale);
- falling.material=falling.material.clone();falling.material.transparent=true;
- scene.add(falling);falling.updateMatrixWorld(true);p.mesh.visible=false;
- const source=falling.geometry.attributes.position;
- const count=260,positions=new Float32Array(count*3),velocities=[];
- for(let i=0;i<count;i++){
-  const k=Math.floor(Math.random()*source.count);
-  const v=new THREE.Vector3().fromBufferAttribute(source,k).applyMatrix4(falling.matrixWorld);
-  positions[i*3]=v.x;positions[i*3+1]=v.y;positions[i*3+2]=v.z;
-  velocities.push(new THREE.Vector3((Math.random()-.5)*.9,(.12+Math.random()*.72),(Math.random()-.5)*.9));
- }
- const cloudGeo=new THREE.BufferGeometry();cloudGeo.setAttribute('position',new THREE.BufferAttribute(positions,3));
- const cloudMat=new THREE.PointsMaterial({color:0xf4c77e,size:.105,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,sizeAttenuation:true});
- const cloud=new THREE.Points(cloudGeo,cloudMat);cloud.visible=false;scene.add(cloud);
- fallenPetals.push({mesh:falling,cloud,cloudGeo,cloudMat,cloudVelocities:velocities,velocity:new THREE.Vector3((Math.random()-.5)*1.15+pointer.x*.45,.65+Math.random()*.65,(Math.random()-.5)*1.1),spin:new THREE.Vector3((Math.random()-.5)*1.8,(Math.random()-.5)*1.8,(Math.random()-.5)*1.8),age:0,life:10.5+Math.random()*1.5,phase:Math.random()*6.28});
-}
-function releasePetalWave(amount=3){
- const available=petalMeshes.filter(p=>!p.detached).sort((a,b)=>a.layer-b.layer);
- for(let i=0;i<Math.min(amount,available.length);i++)releasePetal(available[(i*3+Math.floor(Math.random()*3))%available.length],1.5);
-}
-function setRay(e){ndc.x=(e.clientX/innerWidth)*2-1;ndc.y=-(e.clientY/innerHeight)*2+1;raycaster.setFromCamera(ndc,camera);return raycaster.intersectObjects(petalMeshes.filter(p=>!p.detached).map(p=>p.mesh),false).length>0}
-addEventListener('pointermove',e=>{pointer.tx=(e.clientX/innerWidth-.5)*2;pointer.ty=(e.clientY/innerHeight-.5)*2;if(down){dragX+=(e.clientX-lastX)*.003;dragY+=(e.clientY-lastY)*.002}lastX=e.clientX;lastY=e.clientY},{passive:true});
-addEventListener('pointerdown',e=>{down=true;lastX=e.clientX;lastY=e.clientY;if(setRay(e)){bloomPulse=.55;releasePetalWave(1);}});
-addEventListener('pointerup',()=>down=false);
-addEventListener('pointercancel',()=>down=false);
-let t=0,last=performance.now();
-function frame(now){requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.04);last=now;t+=dt;
- groundMat.uniforms.uTime.value=t;dustMat.uniforms.uTime.value=t;shaftMaterial.uniforms.uTime.value=t;
- pointer.x+=(pointer.tx-pointer.x)*.025;pointer.y+=(pointer.ty-pointer.y)*.025;
- const over=setRay({clientX:(pointer.x+1)*.5*innerWidth,clientY:(pointer.y+1)*.5*innerHeight});
- flowerHover+=( (over?1:0)-flowerHover)*.09;
- bloomPulse*=.955;
- if(now>lastPetalDrop){const intact=petalMeshes.filter(p=>!p.detached);if(intact.length>22)releasePetal(intact[Math.floor(Math.random()*Math.min(11,intact.length))]);lastPetalDrop=now+9000+Math.random()*6000;}
- for(const f of fallenPetals){
-  f.age+=dt;
-  const dissolve=Math.max(0,Math.min(1,(f.age-1.25)/2.15));
-  f.velocity.y-=.72*dt;f.velocity.x+=Math.sin(t*.55+f.phase)*.11*dt;f.velocity.z+=Math.cos(t*.42+f.phase)*.09*dt;
-  f.mesh.position.addScaledVector(f.velocity,dt);f.mesh.rotation.x+=f.spin.x*dt;f.mesh.rotation.y+=f.spin.y*dt;f.mesh.rotation.z+=f.spin.z*dt;
-  f.mesh.position.x+=Math.sin(t*.65+f.phase)*.22*dt;
-  f.mesh.material.opacity=1-dissolve;
-  if(f.age>1.25){
-   f.cloud.visible=true;
-   const p=f.cloudGeo.attributes.position;
-   for(let j=0;j<f.cloudVelocities.length;j++){
-    const v=f.cloudVelocities[j],k=j*3;
-    p.array[k]+= (v.x+Math.sin(t*.8+j*.13+f.phase)*.18)*dt;
-    p.array[k+1]+= (v.y+Math.sin(t*.55+j*.19)*.14)*dt;
-    p.array[k+2]+= (v.z+Math.cos(t*.7+j*.11+f.phase)*.18)*dt;
-    v.x+=Math.sin(t*.35+j*.07)*.002;v.z+=Math.cos(t*.31+j*.09)*.002;
-   }
-   p.needsUpdate=true;
-   const appear=Math.min(1,(f.age-1.25)/1.4),vanish=Math.max(0,1-Math.max(0,f.age-6.2)/4.5);
-   f.cloudMat.opacity=appear*vanish*.92;
-   f.cloudMat.size=.075+Math.min(.055,dissolve*.055);
-  }
- }
- for(let i=fallenPetals.length-1;i>=0;i--){const f=fallenPetals[i];if(f.age>f.life){scene.remove(f.mesh);scene.remove(f.cloud);f.mesh.geometry.dispose();f.mesh.material.dispose();f.cloudGeo.dispose();f.cloudMat.dispose();fallenPetals.splice(i,1);}}
- for(const p of petalMeshes){
-  if(p.detached)continue;
-  const facing=Math.cos(p.angle-Math.atan2(pointer.x,1.15));
-  const influence=flowerHover*(.55+Math.max(0,facing)*.65);
-  const wave=Math.sin(t*.8+p.phase)*.012;
-  p.mesh.rotation.x=p.baseX+influence*(.12+p.layer*.025)+bloomPulse*(.22+p.layer*.045)+wave;
-  p.mesh.rotation.z=p.baseZ+pointer.x*.035*influence+Math.sin(t*.55+p.phase)*.009;
-  p.mesh.rotation.y=p.angle+Math.sin(t*.32+p.phase)*.012+pointer.x*.025*influence;
- }
- coreLight.intensity=13+flowerHover*7+bloomPulse*12;crystalBacklight.intensity=66+Math.sin(t*.42)*5+bloomPulse*12;lowerAmber.intensity=38+Math.sin(t*.7)*4;coolRim.intensity=42+Math.sin(t*.31)*5;petalSpot.intensity=105+flowerHover*14;
- core.material.emissiveIntensity=.38+flowerHover*.22+bloomPulse*.35;
- bloom.rotation.y=Math.sin(t*.12)*.055+dragX*.2;
- bloom.rotation.z=Math.sin(t*.18)*.018;
- bloom.scale.setScalar(.58*(1+Math.sin(t*.5)*.006));
- camera.position.x=pointer.x*2.2+Math.sin(t*.07)*.32+dragX*2.2;
- camera.position.y=17-pointer.y*1.45+Math.sin(t*.13)*.14-dragY*1.4;
- camera.position.z=20+Math.sin(t*.09)*.3;
- camera.lookAt(pointer.x*1.15+dragX*.8,5.8-pointer.y*.35,-11.5);
- core.rotation.y=t*.16;core.rotation.x=Math.sin(t*.2)*.12;
- auraLight.intensity=24+Math.sin(t*.45)*3+bloomPulse*12;
- composer.render();
-}
-requestAnimationFrame(frame);
-setTimeout(()=>loader.classList.add('hide'),900);
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-
-const audio=document.querySelector('#ambience'),sound=document.querySelector('#sound');let enabled=false;
-sound.addEventListener('click',async()=>{if(!enabled){enabled=true;try{await audio.play();sound.classList.add('playing');sound.setAttribute('aria-pressed','true')}catch(e){enabled=false}}else{enabled=false;audio.pause();sound.classList.remove('playing');sound.setAttribute('aria-pressed','false')}});
+  control.addEventListener('click', async () => {
+    if (!soundEnabled || audio.paused) {
+      soundEnabled = true;
+      savePreference(true);
+      await attemptPlay();
+    } else {
+      soundEnabled = false;
+      savePreference(false);
+      audio.pause();
+      paint(false);
+    }
+  });
+  audio.addEventListener('play', () => paint(true));
+  audio.addEventListener('pause', () => paint(false));
+  paint(false);
+  if (soundEnabled) attemptPlay();
+  else audio.pause();
+})();
 </script>
 </body>
 </html>
