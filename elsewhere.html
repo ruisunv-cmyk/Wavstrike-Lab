@@ -28,7 +28,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101619}
 </head>
 <body>
 <iframe id="experience" title="WAVSTRIKE experience" allow="autoplay; fullscreen" allowfullscreen></iframe>
-<audio id="ambientAudio" src="/Weightless%20Glass.mp3?v=20261218" preload="auto" autoplay loop></audio>
+<audio id="ambientAudio" src="./Weightless%20Glass.mp3?v=20261218" preload="auto" autoplay loop></audio>
 <button class="sound-control" id="soundControl" type="button" aria-label="Turn background music on" aria-pressed="false" title="Sound">
  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
   <path d="M4 10v4h3l4 3V7l-4 3H4Z"/>
@@ -42,13 +42,20 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101619}
   const audio = document.getElementById('ambientAudio');
   const control = document.getElementById('soundControl');
   const preferenceKey = 'wavstrike-sound-enabled';
+  const basePath = location.pathname.startsWith('/Wavstrike-Lab') ? '/Wavstrike-Lab' : '';
   const routes = {
-    '/':'/home-content.html?v=20261218-13',
-    '/elsewhere.html':'/scene-01-content.html?v=20261218-13',
-    '/quiet-city.html':'/scene-02-content.html?v=20261218-13',
-    '/pale-expanse.html':'/scene-03-content.html?v=20261218-13',
-    '/silent-orbit.html':'/scene-04-content.html?v=20261218-13',
-    '/way-back.html':'/scene-05-content.html?v=20261218-13'
+    '/':'./home-content.html?v=20261221-lab',
+    '/elsewhere.html':'./scene-01-content.html?v=20261221-lab',
+    '/quiet-city.html':'./scene-02-content.html?v=20261221-lab',
+    '/pale-expanse.html':'./scene-03-content.html?v=20261221-lab',
+    '/silent-orbit.html':'./scene-04-content.html?v=20261221-lab',
+    '/way-back.html':'./scene-05-content.html?v=20261221-lab'
+  };
+  const normalizePath = path => {
+    let normalized = path || '/';
+    if (basePath && normalized.startsWith(basePath)) normalized = normalized.slice(basePath.length) || '/';
+    if (!normalized.startsWith('/')) normalized = '/' + normalized;
+    return Object.prototype.hasOwnProperty.call(routes, normalized) ? normalized : '/';
   };
   const readPreference = () => {
     try { return localStorage.getItem(preferenceKey) !== 'false'; }
@@ -58,7 +65,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101619}
     try { localStorage.setItem(preferenceKey, String(value)); } catch (_) {}
   };
   let soundEnabled = readPreference();
-  let activePath = Object.prototype.hasOwnProperty.call(routes, location.pathname) ? location.pathname : '/';
+  let activePath = normalizePath(location.pathname);
 
   const paint = playing => {
     control.classList.toggle('is-playing', playing);
@@ -71,11 +78,12 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101619}
     try { await audio.play(); } catch (_) { paint(false); }
   };
   const setRoute = (path, pushState) => {
-    if (!Object.prototype.hasOwnProperty.call(routes, path)) return;
-    if (path === activePath && frame.src) return;
-    activePath = path;
-    if (pushState && location.pathname !== path) history.pushState({wavstrike:true}, '', path);
-    frame.src = routes[path];
+    const normalized = normalizePath(path);
+    if (normalized === activePath && frame.getAttribute('src')) return;
+    activePath = normalized;
+    const publicPath = basePath + (normalized === '/' ? '/' : normalized);
+    if (pushState && location.pathname !== publicPath) history.pushState({wavstrike:true}, '', publicPath);
+    frame.src = routes[normalized];
   };
 
   frame.src = routes[activePath];
@@ -95,8 +103,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#101619}
   });
 
   window.addEventListener('popstate', () => {
-    const path = Object.prototype.hasOwnProperty.call(routes, location.pathname) ? location.pathname : '/';
-    setRoute(path, false);
+    setRoute(location.pathname, false);
   });
 
   control.addEventListener('click', async () => {
